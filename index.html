@@ -82,6 +82,37 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #3f3f46;
     }
+    /* Grammar Plus Override Styling */
+    .gp-section + .gp-section {
+      margin-top: 0.9rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid #27272a;
+    }
+    .gp-block-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #a5b4fc;
+      margin-bottom: 0.35rem;
+    }
+    .gp-context {
+      margin: 0;
+    }
+    .gp-list {
+      list-style-type: disc;
+      padding-left: 1.2rem;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      font-size: 0.875rem;
+      line-height: 1.55;
+      color: #e4e4e7;
+    }
+    .gp-list li strong {
+      color: #ffffff;
+    }
   </style>
 </head>
 <body class="bg-black text-zinc-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
