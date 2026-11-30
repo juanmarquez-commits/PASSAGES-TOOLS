@@ -113,6 +113,52 @@
     .gp-list li strong {
       color: #ffffff;
     }
+    /* Projector Mode Styles */
+    #projector-overlay {
+      backdrop-filter: blur(8px);
+    }
+    #projector-content {
+      font-size: var(--proj-scale, 1.15rem);
+      line-height: 1.65;
+    }
+    #projector-content .gp-list {
+      font-size: 0.95em;
+      gap: 0.75rem;
+    }
+    .cloze-active .g-1:not(.cloze-revealed) {
+      background: rgba(99, 102, 241, 0.22);
+      border: 1px dashed #818cf8;
+      color: transparent !important;
+      border-radius: 0.35rem;
+      padding: 0.05em 0.55em;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      display: inline-block;
+      min-width: 5.5rem;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .cloze-active .g-1:not(.cloze-revealed)::after {
+      content: attr(data-cloze-num);
+      color: #a5b4fc;
+      font-weight: 800;
+      font-size: 0.8em;
+      letter-spacing: 0.04em;
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cloze-active .g-1:not(.cloze-revealed):hover {
+      background: rgba(99, 102, 241, 0.35);
+      border-color: #c7d2fe;
+    }
+    .cloze-active .g-1.cloze-revealed {
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
   </style>
 </head>
 <body class="bg-black text-zinc-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
