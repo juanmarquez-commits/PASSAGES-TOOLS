@@ -3127,6 +3127,7 @@
 
         const base = unitObj[partKey];
         const hardcodedOverride = PASSAGES_1_CLASS_OVERRIDES[classNum] || {};
+        const gpOverride = (typeof GRAMMAR_PLUS_OVERRIDES !== "undefined" && GRAMMAR_PLUS_OVERRIDES[`1:${classNum}`]) || {};
         const bankEntry = state.resourceBank[`1:${classNum}`] || {};
 
         return {
@@ -3137,9 +3138,9 @@
           officialTitle,
           lessonCode,
           lessonStage: bankEntry.lessonStage || hardcodedOverride.lessonStage || defaultStage,
-          grammarTitle: bankEntry.grammarTitle || hardcodedOverride.grammarTitle || base.grammarTitle,
+          grammarTitle: bankEntry.grammarTitle || gpOverride.grammarTitle || hardcodedOverride.grammarTitle || base.grammarTitle,
           skillScaffold: bankEntry.skillScaffold || hardcodedOverride.skillScaffold || "",
-          inputHtml: bankEntry.inputHtml || hardcodedOverride.inputHtml || base.inputHtml,
+          inputHtml: bankEntry.inputHtml || gpOverride.grammarHtml || hardcodedOverride.inputHtml || base.inputHtml,
           examples: (bankEntry.examples && bankEntry.examples.length) ? bankEntry.examples : (hardcodedOverride.examples || base.examples),
           vocab: (bankEntry.vocab && bankEntry.vocab.length) ? bankEntry.vocab : (hardcodedOverride.vocab || base.vocab),
           starter: bankEntry.starter || hardcodedOverride.starter || base.starter,
@@ -3166,6 +3167,7 @@
 
         const base = unitObj[partKey];
         const hardcodedOverride = PASSAGES_2_CLASS_OVERRIDES[classNum] || {};
+        const gpOverride = (typeof GRAMMAR_PLUS_OVERRIDES !== "undefined" && GRAMMAR_PLUS_OVERRIDES[`2:${classNum}`]) || {};
         const bankEntry = state.resourceBank[`2:${classNum}`] || {};
 
         return {
@@ -3176,9 +3178,9 @@
           officialTitle,
           lessonCode,
           lessonStage: bankEntry.lessonStage || hardcodedOverride.lessonStage || defaultStage,
-          grammarTitle: bankEntry.grammarTitle || hardcodedOverride.grammarTitle || base.grammarTitle,
+          grammarTitle: bankEntry.grammarTitle || gpOverride.grammarTitle || hardcodedOverride.grammarTitle || base.grammarTitle,
           skillScaffold: bankEntry.skillScaffold || hardcodedOverride.skillScaffold || "",
-          inputHtml: bankEntry.inputHtml || hardcodedOverride.inputHtml || base.inputHtml,
+          inputHtml: bankEntry.inputHtml || gpOverride.grammarHtml || hardcodedOverride.inputHtml || base.inputHtml,
           examples: (bankEntry.examples && bankEntry.examples.length) ? bankEntry.examples : (hardcodedOverride.examples || base.examples),
           vocab: (bankEntry.vocab && bankEntry.vocab.length) ? bankEntry.vocab : (hardcodedOverride.vocab || base.vocab),
           starter: bankEntry.starter || hardcodedOverride.starter || base.starter,
