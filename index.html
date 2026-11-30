@@ -676,6 +676,51 @@
       <div>Dark Studio Theme · Resource Bank & Flagging Engine Enabled</div>
     </div>
   </footer>
+  <!-- Live Classroom Projector Mode Overlay -->
+  <div id="projector-overlay" class="fixed inset-0 z-50 bg-zinc-950/95 hidden flex-col">
+    <!-- Projector Top Control Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 bg-zinc-900 border-b border-zinc-800">
+      <div class="flex items-center gap-3">
+        <span id="proj-badge" class="px-2.5 py-1 rounded-md text-xs font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30"></span>
+        <span id="proj-students" class="text-sm font-medium text-zinc-300"></span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Interactive Gap-Fill Toggle -->
+        <button id="proj-cloze-btn" onclick="toggleProjectorCloze()" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700 transition">
+          Gap-Fill: OFF
+        </button>
+
+        <!-- Reveal All Button (visible only when Gap-Fill is ON) -->
+        <button id="proj-reveal-all-btn" onclick="revealAllProjectorCloze()" class="hidden px-3 py-1.5 rounded-lg text-xs font-bold border border-indigo-500/40 bg-indigo-500/20 text-indigo-200 hover:bg-indigo-500/30 transition">
+          Reveal All
+        </button>
+
+        <!-- Font Size Controls -->
+        <div class="flex items-center bg-zinc-800 rounded-lg border border-zinc-700 overflow-hidden">
+          <button onclick="adjustProjectorScale(-0.12)" class="px-2.5 py-1.5 text-xs font-bold text-zinc-300 hover:bg-zinc-700" title="Decrease text size">A-</button>
+          <span class="text-zinc-600 text-xs">|</span>
+          <button onclick="adjustProjectorScale(0.12)" class="px-2.5 py-1.5 text-xs font-bold text-zinc-300 hover:bg-zinc-700" title="Increase text size">A+</button>
+        </div>
+
+        <!-- Prev / Next Group Navigation -->
+        <div class="flex items-center gap-1 ml-1">
+          <button id="proj-prev-btn" onclick="stepProjector(-1)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 border border-zinc-700 text-zinc-200 hover:bg-zinc-700 disabled:opacity-40" title="Previous Group (Left Arrow)">&larr; Prev</button>
+          <button id="proj-next-btn" onclick="stepProjector(1)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 border border-zinc-700 text-zinc-200 hover:bg-zinc-700 disabled:opacity-40" title="Next Group (Right Arrow)">Next &rarr;</button>
+        </div>
+
+        <!-- Exit Projector -->
+        <button onclick="closeProjector()" class="ml-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-500/20 border border-rose-500/40 text-rose-200 hover:bg-rose-500/30 transition" title="Exit Projector (Esc)">
+          Exit &times;
+        </button>
+      </div>
+    </div>
+
+    <!-- Projector Main Lesson Canvas -->
+    <div class="flex-1 overflow-y-auto px-6 py-8 md:px-14">
+      <div id="projector-content" class="max-w-5xl mx-auto space-y-6"></div>
+    </div>
+  </div>
 
   <script>
     // =========================================================================
@@ -3508,7 +3553,7 @@
 
     function renderClassCards(grouped) {
       const grid = document.getElementById("classCardsGrid");
-      grid.innerHTML = grouped.map(item => `
+      grid.innerHTML = grouped.map((item, idx) => `
         <article class="bg-zinc-950 rounded-2xl border ${item.flagged ? 'border-rose-500/60 shadow-lg shadow-rose-950/20' : 'border-zinc-800 shadow-lg shadow-black/40'} hover:border-zinc-700 transition-all flex flex-col justify-between overflow-hidden">
           <!-- Card Header -->
           <div class="p-5 sm:p-6 border-b border-zinc-800/80 bg-gradient-to-r from-zinc-900/90 to-zinc-950 space-y-2.5">
@@ -3538,7 +3583,12 @@
                     ${s}
                   </span>
                 `).join("")}
-
+                <!-- Present in Projector Mode Button -->
+                <button onclick="openProjector(${idx})"
+                  title="Open Live Classroom Projector Mode"
+                  class="ml-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-indigo-500/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/40 transition cursor-pointer">
+                  📽️ Present
+                </button>
                 <!-- Flag Input Button -->
                 <button onclick="quickToggleFlagClass(${item.classNum})"
                   title="${item.flagged ? 'Unflag class' : 'Flag input as not working / needs revision'}"
@@ -4510,6 +4560,143 @@
       });
       window.open(`mixer.html?${params.toString()}`, "_blank");
     }
+    // =========================================================================
+    // LIVE CLASSROOM PROJECTOR MODE CONTROLLER
+    // =========================================================================
+    let projectorState = {
+      cards: [],
+      currentIndex: 0,
+      clozeMode: false,
+      scale: 1.18
+    };
+
+    function openProjector(index) {
+      const grouped = getGroupedActiveClasses();
+      if (!grouped || !grouped.length) return;
+
+      projectorState.cards = grouped;
+      projectorState.currentIndex = Math.max(0, Math.min(index, grouped.length - 1));
+      projectorState.clozeMode = false;
+
+      const overlay = document.getElementById("projector-overlay");
+      overlay.classList.remove("hidden");
+      overlay.classList.add("flex");
+      document.body.style.overflow = "hidden";
+      renderProjectorSlide();
+    }
+
+    function closeProjector() {
+      const overlay = document.getElementById("projector-overlay");
+      overlay.classList.add("hidden");
+      overlay.classList.remove("flex");
+      document.body.style.overflow = "";
+    }
+
+    function stepProjector(delta) {
+      const next = projectorState.currentIndex + delta;
+      if (next >= 0 && next < projectorState.cards.length) {
+        projectorState.currentIndex = next;
+        renderProjectorSlide();
+      }
+    }
+
+    function adjustProjectorScale(delta) {
+      projectorState.scale = Math.max(0.85, Math.min(1.85, +(projectorState.scale + delta).toFixed(2)));
+      document.getElementById("projector-content").style.setProperty("--proj-scale", projectorState.scale + "rem");
+    }
+
+    function toggleProjectorCloze() {
+      projectorState.clozeMode = !projectorState.clozeMode;
+      renderProjectorSlide();
+    }
+
+    function revealAllProjectorCloze() {
+      document.querySelectorAll("#projector-content .g-1").forEach(el => el.classList.add("cloze-revealed"));
+    }
+
+    function renderProjectorSlide() {
+      const item = projectorState.cards[projectorState.currentIndex];
+      if (!item) return;
+
+      document.getElementById("proj-badge").textContent =
+        `Passages ${item.book} • Unit ${item.unit} • Class ${item.classNum} (${item.lessonCode})`;
+      document.getElementById("proj-students").textContent =
+        item.students && item.students.length ? `Students: ${item.students.join(", ")}` : "";
+
+      document.getElementById("proj-prev-btn").disabled = projectorState.currentIndex === 0;
+      document.getElementById("proj-next-btn").disabled = projectorState.currentIndex === projectorState.cards.length - 1;
+
+      const clozeBtn = document.getElementById("proj-cloze-btn");
+      const revealAllBtn = document.getElementById("proj-reveal-all-btn");
+      clozeBtn.textContent = projectorState.clozeMode ? "Gap-Fill: ON (Click blanks)" : "Gap-Fill: OFF";
+      clozeBtn.className = projectorState.clozeMode
+        ? "px-3 py-1.5 rounded-lg text-xs font-bold border border-indigo-400 bg-indigo-600 text-white transition"
+        : "px-3 py-1.5 rounded-lg text-xs font-bold border border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700 transition";
+      revealAllBtn.classList.toggle("hidden", !projectorState.clozeMode);
+
+      const hasRichGp = item.inputHtml && item.inputHtml.includes("gp-section");
+      const examplesHtml = (!hasRichGp && item.examples && item.examples.length)
+        ? `<div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-6">
+             <div class="gp-block-label">Model Sentences</div>
+             <ul class="gp-list">${item.examples.map(ex => `<li>${ex}</li>`).join("")}</ul>
+           </div>`
+        : "";
+
+      const vocabHtml = (item.vocab && item.vocab.length)
+        ? `<div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-6">
+             <div class="gp-block-label">Key Vocabulary &amp; Collocations</div>
+             <div class="flex flex-wrap gap-2 mt-2">
+               ${item.vocab.map(v => `<span class="px-3 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-200 text-sm font-medium">${v}</span>`).join("")}
+             </div>
+           </div>`
+        : "";
+
+      const container = document.getElementById("projector-content");
+      container.style.setProperty("--proj-scale", projectorState.scale + "rem");
+      container.classList.toggle("cloze-active", projectorState.clozeMode);
+
+      container.innerHTML = `
+        <div class="border-b border-zinc-800 pb-4">
+          <div class="text-xs font-bold uppercase tracking-widest text-indigo-400 mb-1">
+            Unit ${item.unit}: ${item.unitTitle} &mdash; ${item.officialTitle}
+          </div>
+          <h2 class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
+            ${item.grammarTitle}
+          </h2>
+        </div>
+
+        <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-6 text-zinc-100">
+          ${item.inputHtml}
+        </div>
+
+        ${examplesHtml}
+        ${vocabHtml}
+      `;
+
+      // Wire up interactive click-to-reveal blanks when Gap-Fill mode is ON
+      if (projectorState.clozeMode) {
+        container.querySelectorAll(".g-1").forEach((span, idx) => {
+          span.setAttribute("data-cloze-num", `[ ${idx + 1} ]`);
+          span.classList.remove("cloze-revealed");
+          span.onclick = () => span.classList.toggle("cloze-revealed");
+        });
+      }
+    }
+
+    // Keyboard shortcuts inside Projector Mode
+    document.addEventListener("keydown", (e) => {
+      const overlay = document.getElementById("projector-overlay");
+      if (!overlay || overlay.classList.contains("hidden")) return;
+
+      if (e.key === "Escape") closeProjector();
+      if (e.key === "ArrowRight") stepProjector(1);
+      if (e.key === "ArrowLeft") stepProjector(-1);
+      if (e.key === " " && projectorState.clozeMode) {
+        e.preventDefault();
+        const nextHidden = document.querySelector("#projector-content .g-1:not(.cloze-revealed)");
+        if (nextHidden) nextHidden.classList.add("cloze-revealed");
+      }
+    });
   </script>
 </body>
 </html>
